@@ -3,7 +3,7 @@
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 const call = (cmd, arg) => ipcRenderer.invoke('purple', cmd, arg);
-const CHANNELS = ['library', 'running', 'config', 'notifications', 'system', 'launched', 'flyout:show', 'flyout:hide', 'hub:view', 'hub:maximized', 'hub:open', 'hub:close', 'weather', 'media', 'genie', 'winhold'];
+const CHANNELS = ['library', 'running', 'config', 'notifications', 'system', 'launched', 'flyout:show', 'flyout:hide', 'hub:view', 'hub:maximized', 'hub:open', 'hub:close', 'weather', 'media', 'genie', 'winhold', 'cloud'];
 
 contextBridge.exposeInMainWorld('purple', {
   snapshot: () => call('snapshot'),
@@ -33,6 +33,7 @@ contextBridge.exposeInMainWorld('purple', {
   reportSlots: (slots) => call('slots', { slots }),
   chess: (op, arg = {}) => call('chess', { op, ...arg }),
   news: () => call('news'),
+  cloud: (op, arg = {}) => call('cloud', { op, ...arg }),
   autoStart: () => call('autoStart'),
   openLink: (url) => call('openLink', { url }),
   on: (channel, cb) => {

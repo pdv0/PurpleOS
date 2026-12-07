@@ -24,12 +24,14 @@ const DEFAULTS = {
   savedAccents: [], // the user's own colours (Settings -> Colour)
   accent: '#a855f7', // UI colour; every purple in the theme is re-tinted from this
   showFps: false, // small FPS counter (frames Windows' compositor shows per second)
-  clockTz: 'Europe/Moscow', // 'system' = the PC's time zone
+  clockTz: 'system', // 'system' = the same time zone as Windows
+  clockFormat: 'windows', // 'windows' = 12/24 h as set in Windows, or '24' / '12'
   clockHour12: false,
   clockSeconds: false,
   weather: { regions: [{ id: 'moscow', name: 'Moscow', admin: 'Moscow', country: 'Russia', lat: 55.7558, lon: 37.6173 }], primary: 'moscow', unit: 'C' },
   mediaWidget: true, mediaCollapsed: false,
   gameSounds: true, // chess & poker sounds
+  msgSound: true, // sound when a private message arrives
   winKeySearch: true, // Win key opens PurpleOS search; hold it 3 s for the Windows Start menu
   language: 'en',
   genie: true, // macOS-style minimize animation

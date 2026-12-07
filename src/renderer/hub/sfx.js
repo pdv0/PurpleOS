@@ -62,4 +62,6 @@ export const sfx = {
   knock: () => play(() => { noise({ freq: 300, q: 3, gain: 0.9, dur: 0.04, type: 'lowpass' }); noise({ freq: 300, q: 3, gain: 0.9, dur: 0.04, type: 'lowpass', delay: 0.11 }); }),
   fold: () => play(() => noise({ freq: 1500, q: 0.6, gain: 0.3, dur: 0.18, decay: 0.08 })),
   click: () => play(() => noise({ freq: 2500, q: 4, gain: 0.25, dur: 0.02 })),
+  // private messages (own switch: Settings -> "Message sound")
+  message: () => { try { tone({ f: 784, dur: 0.12, type: 'sine', gain: 0.16 }); tone({ f: 1175, dur: 0.2, type: 'sine', gain: 0.14, delay: 0.09 }); } catch { /* audio unavailable */ } },
 };

@@ -17,6 +17,7 @@ const { Weather } = require('./weather');
 const { Media } = require('./media');
 const { ChessEngine } = require('./chessEngine');
 const { cityNews } = require('./news');
+const { Cloud } = require('./cloud');
 
 const AUMID = 'PurpleOS.Desktop';
 const RENDERER = path.join(__dirname, '..', 'renderer');
@@ -57,6 +58,7 @@ let mediaWin = null;
 let fpsWin = null;
 let genieWin = null;
 let taskbarSlots = [];
+let cloud = null;
 // Stockfish: a path chosen in Settings, else the copy shipped with PurpleOS.
 const chess = new ChessEngine({
   candidates: () => [
@@ -143,7 +145,7 @@ function snapshot() {
     library: libraryPayload(), running: monitor ? monitor.state : { running: [], windows: [] },
     config: config.data, notifications, system: systemInfo(),
     weather: weather ? weather.state : null, media: media ? media.state() : null,
-    env: { autoStart: autoStartState(), refreshHz: win32.refreshRate(), startHotkey: startHotkey ? startHotkey.replace('Control', 'Ctrl') : null, os: `${os.type()} ${os.release()}`, build: os.release().split('.').pop(), version: app.getVersion(), user: os.userInfo().username },
+    env: { winClock, autoStart: autoStartState(), refreshHz: win32.refreshRate(), startHotkey: startHotkey ? startHotkey.replace('Control', 'Ctrl') : null, os: `${os.type()} ${os.release()}`, build: os.release().split('.').pop(), version: app.getVersion(), user: os.userInfo().username },
   };
 }
 
@@ -162,12 +164,23 @@ function setAutoStart(on) {
   return autoStartState();
 }
 
+// Windows' own clock format (Settings -> Time & language -> Region): "H:mm" = 24 h, "h:mm tt" = 12 h.
+let winClock = { hour12: false, shortTime: 'H:mm' };
+function readWindowsClock() {
+  try {
+    const out = require('child_process').execFileSync('reg', ['query', 'HKCU\\Control Panel\\International', '/v', 'sShortTime'], { encoding: 'utf8', windowsHide: true });
+    const m = /sShortTime\s+REG_SZ\s+(.+)/.exec(out);
+    if (m) { const f = m[1].trim(); winClock = { shortTime: f, hour12: /h/.test(f.replace(/H/g, '')) || /tt/i.test(f) }; }
+  } catch { /* keep 24 h */ }
+  return winClock;
+}
+
 function findApp(id) {
   return library.apps.find((a) => a.id === id);
 }
 
 // ---------------------------------------------------------------- notifications
-function notify(title, body, { toast = false, appId = null, level = 'info' } = {}) {
+function notify(title, body, { toast = false, appId = null, level = 'info', silent = false } = {}) {
   const n = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, title, body, time: Date.now(), appId, level, read: false };
   notifications = [n, ...notifications].slice(0, 60);
   broadcast('notifications', notifications);
@@ -177,7 +190,7 @@ function notify(title, body, { toast = false, appId = null, level = 'info' } = {
     try {
       if (a && a.icon) icon = a.icon.startsWith('data:') ? nativeImage.createFromDataURL(a.icon) : nativeImage.createFromPath(fileURLToPath(a.icon));
     } catch { icon = undefined; }
-    new Notification({ title, body, icon: icon && !icon.isEmpty() ? icon : path.join(ASSETS, 'icon.png'), silent: false }).show();
+    new Notification({ title, body, icon: icon && !icon.isEmpty() ? icon : path.join(ASSETS, 'icon.png'), silent }).show();
   }
   return n;
 }
@@ -1018,6 +1031,7 @@ function registerIpc() {
         try { const u = new URL(String(arg.url)); if (u.protocol === 'https:') await shell.openExternal(u.href); } catch { /* ignore */ }
         return true;
       }
+      case 'cloud': return cloudCommand(arg);
       case 'chess': {
         if (arg.op === 'status') return { engine: chess.available(), path: chess.path() };
         if (arg.op === 'move') {
@@ -1042,6 +1056,106 @@ function registerIpc() {
       default: throw new Error(`unknown command ${cmd}`);
     }
   });
+}
+
+// ---------------------------------------------------------------- online (Supabase)
+// Windows notification for online events, unless you are already looking at PurpleOS
+function cloudToast(title, body) {
+  if (hub && !hub.isDestroyed() && hub.isVisible() && hub.isFocused()) return;
+  notify(title, body, { toast: true, silent: true }); // PurpleOS plays its own message sound (Settings)
+}
+
+function cloudEvent(type, payload) {
+  broadcast('cloud', { type, payload });
+  if (!cloud || !cloud.user) return;
+  if (type === 'message' && payload.incoming && payload.message) {
+    cloud.minis([payload.message.sender]).then((m) => {
+      const p = m[payload.message.sender];
+      cloudToast(p ? p.nickname : 'New message', String(payload.message.body).slice(0, 140));
+    }).catch(() => {});
+  }
+  if (type === 'friends' && payload.type === 'INSERT' && payload.row && payload.row.addressee === cloud.user.id) {
+    cloud.minis([payload.row.requester]).then((m) => {
+      const p = m[payload.row.requester];
+      notify('Friend request', `${p ? p.nickname : 'A player'} wants to be your friend. Open PurpleOS → Profile → Friends.`, { toast: true, silent: true });
+    }).catch(() => {});
+  }
+  if (type === 'follower' && payload.row) {
+    cloud.minis([payload.row.follower]).then((m) => {
+      const p = m[payload.row.follower];
+      notify('New follower', `${p ? p.nickname : 'A player'} followed you.`, { toast: true, silent: true });
+    }).catch(() => {});
+  }
+  if (type === 'mention' && payload.mention) {
+    cloud.client.from('posts').select('author').eq('id', payload.mention.post_id).maybeSingle()
+      .then(({ data }) => (data ? cloud.minis([data.author]) : {}))
+      .then((m) => { const p = Object.values(m)[0]; notify('You were tagged', `${p ? p.nickname : 'A player'} tagged you in a post.`, { toast: true, silent: true }); })
+      .catch(() => {});
+  }
+  if (type === 'post' && payload.post && ['approved', 'rejected'].includes(payload.post.status)) {
+    notify(payload.post.status === 'approved' ? 'Post published' : 'Post rejected',
+      payload.post.status === 'approved' ? 'A moderator approved your post. Everyone can see it now.' : `A moderator rejected your post${payload.post.reject_reason ? `: ${payload.post.reject_reason}` : '.'}`, { toast: true });
+  }
+  if (type === 'chess' && payload.type === 'INSERT' && payload.game && cloud && cloud.user
+      && payload.game.status === 'invited' && payload.game.inviter !== cloud.user.id) {
+    cloud.getProfile(payload.game.inviter).then((p) => {
+      notify('Chess invitation', `${p ? p.nickname : 'A player'} invites you to a game of chess. Open PurpleOS → Profile to accept.`, { toast: true });
+    }).catch(() => {});
+  }
+}
+
+async function cloudCommand(arg) {
+  if (!cloud) return { error: 'not ready' };
+  try {
+    switch (arg.op) {
+      case 'state': return cloud.state();
+      case 'setConfig': return await cloud.setConfig(arg.url, arg.anonKey);
+      case 'signUp': return await cloud.signUp(arg);
+      case 'signIn': return await cloud.signIn(arg);
+      case 'signOut': return await cloud.signOut();
+      case 'updateProfile': return await cloud.updateProfile(arg.profile || {});
+      case 'pickPicture': {
+        const r = await dialog.showOpenDialog(hub, {
+          title: arg.kind === 'banner' ? 'Choose a banner (wide picture, up to 6 MB)' : arg.kind === 'post' ? 'Choose a picture for your post' : 'Choose an avatar (up to 4 MB)',
+          properties: ['openFile'], filters: [{ name: 'Pictures', extensions: ['png', 'jpg', 'jpeg', 'webp'] }],
+        });
+        if (r.canceled || !r.filePaths[0]) return { canceled: true };
+        return cloud.registerPick(arg.kind, r.filePaths[0]);
+      }
+      case 'submitPicture': return await cloud.submitPicture(arg.token, arg.crop);
+      case 'createPost': return await cloud.createPost(arg.token, arg.crop, arg.caption);
+      case 'posts': return await cloud.userPosts(arg.userId);
+      case 'deletePost': return await cloud.deletePost(arg.id);
+      case 'moderatePost': return await cloud.moderatePost(arg);
+      case 'profileByNick': return await cloud.profileByNickname(arg.nickname);
+      case 'friends': return await cloud.friends();
+      case 'follow': return await cloud.follow(arg.userId, !!arg.on);
+      case 'followList': return await cloud.followList(arg.userId, arg.kind);
+      case 'friendAction': return await cloud.friendAction(arg.userId, arg.action);
+      case 'conversations': return await cloud.conversations();
+      case 'thread': return await cloud.thread(arg.userId, arg.before);
+      case 'sendMessage': return await cloud.sendMessage(arg.userId, arg.body);
+      case 'markRead': return await cloud.markRead(arg.userId);
+      case 'unread': return await cloud.unreadCount();
+      case 'online': return [...cloud.online];
+      case 'removePicture': return await cloud.removePicture(arg.kind);
+      case 'linkDiscord': return await cloud.linkDiscord((url) => shell.openExternal(url));
+      case 'unlinkDiscord': return await cloud.unlinkDiscord();
+      case 'search': return await cloud.searchPlayers(arg.q);
+      case 'profile': return await cloud.getProfile(arg.id);
+      case 'modQueue': return await cloud.moderationQueue();
+      case 'moderate': return await cloud.moderate(arg);
+      case 'setRole': return await cloud.setRole(arg.userId, arg.role);
+      case 'invite': return await cloud.inviteChess(arg.opponentId, arg.color);
+      case 'games': return await cloud.myGames();
+      case 'updateGame': return await cloud.updateGame(arg.id, arg.patch || {});
+      default: return { error: `unknown cloud command ${arg.op}` };
+    }
+  } catch (e) {
+    const cause = e.cause ? ` (${e.cause.code || ''} ${e.cause.message || e.cause})` : '';
+    logLine(`[cloud] ${arg.op}: ${e.message}${cause}`);
+    return { error: e.message + cause };
+  }
 }
 
 async function weatherCommand(arg) {
@@ -1186,6 +1300,9 @@ if (process.argv.includes('--quit')) { app.quit(); return; }
 
 app.whenReady().then(async () => {
   config = new Config(app.getPath('userData'), logLine);
+  readWindowsClock();
+  // follow changes made in Windows' region settings
+  setInterval(() => { const before = winClock.hour12; readWindowsClock(); if (before !== winClock.hour12) broadcast('config', config.data); }, 60000);
   logLine(`[start] PurpleOS ${app.getVersion()} from ${process.env.PORTABLE_EXECUTABLE_FILE || process.execPath}`);
   // save before Windows shuts down, restarts, signs out or sleeps
   const { powerMonitor } = require('electron');
@@ -1207,6 +1324,14 @@ app.whenReady().then(async () => {
   win32.watchMinimize(onMinimizeEvent);
   win32.watchForeground(() => raiseCoverSoon());
   applySystemMinAnimation();
+
+  cloud = new Cloud({
+    dir: app.getPath('userData'),
+    bundledConfig: path.join(__dirname, 'cloud-config.json'),
+    onEvent: cloudEvent,
+    log: logLine,
+  });
+  cloud.init().catch((e) => logLine(`[cloud] init: ${e.message}`));
 
   weather = new Weather({ getConfig: () => config.get('weather'), onUpdate: (st) => broadcast('weather', st) });
   weather.start();

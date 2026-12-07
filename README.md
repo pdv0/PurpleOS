@@ -56,6 +56,17 @@ Command line (`PurpleOS.exe …` or `npx electron . …` while it runs): `--quit
 - **Poker**: Texas Hold'em against 3 bots (blinds 10/20, side pots, showdown with hand names).
 - **Minimize animation**: the real picture of the window is pulled into its taskbar icon. While it is on, Windows' own minimize animation is switched off for the session only (not saved to the registry) and restored when PurpleOS exits.
 
+## PurpleOS Online (social)
+
+Profiles and social features run on a free Supabase project (setup: `docs/ONLINE-SETUP.md`, database: `supabase/setup.sql`). PurpleOS only uses the public key; the database rules decide what each player may do.
+
+- **Profile**: nickname with a country flag, avatar and banner (zoom and drag to crop; avatar up to 4 MB, banner up to 6 MB), description, linked Discord (verified login), Roblox, YouTube, TikTok and chess.com with their logos. Your email is never shown.
+- **Moderation**: avatars, banners, descriptions and posts are visible to others only after a moderator approves them (left menu → Moderation, for moderators and the owner).
+- **Friends** (requests, accept/decline), **followers**, and a green/grey online dot next to avatars.
+- **Messages**: private chats in real time with read ticks; the sound can be turned off in Settings → Notifications.
+- **Posts**: a picture with a caption on your profile; tag players with `@nickname`.
+- **Chess with friends**: invite a player and play online.
+
 ## Where settings live
 
 Settings are in `%APPDATA%\PurpleOS\purpleos-config.json` (plus a `.backup.json`); errors go to `%APPDATA%\PurpleOS\logs\main.log`.

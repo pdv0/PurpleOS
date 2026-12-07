@@ -29,6 +29,11 @@ const P = {
   left: '<path d="m15 18-6-6 6-6"/>',
   right: '<path d="m9 18 6-6-6-6"/>',
   up: '<path d="m18 15-6-6-6 6"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff: '<path d="M3 3l18 18"/><path d="M10.6 5.1A10.5 10.5 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.9 8.3 2 12 2 12s3.6 7 10 7a10 10 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+  send: '<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/>',
+  trash: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/>',
   mute: '<path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m22 9-6 6M16 9l6 6"/>',
   download: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
   chess: '<path d="M8 21h8M7 18h10l-1.2-3.5c1.5-1.2 2.2-2.8 2.2-4.5 0-1.5-.6-2.6-1.4-3.4L13.5 4 11 6l-4 3.5 1.6 1.4 2.4-1.4c-1.5 2.4-3 4.2-3.2 7"/>',
@@ -96,10 +101,13 @@ export function esc(s) {
 // ---- Clock: time zone + 12/24 h from Settings (default Moscow, 24-hour) --------
 export const clock = { tz: 'Europe/Moscow', hour12: false, seconds: false };
 const tzOpt = () => (clock.tz && clock.tz !== 'system' ? { timeZone: clock.tz } : {});
-export function setClock(cfg) {
+let winClock = { hour12: false };
+export function setClock(cfg, env) {
+  if (env && env.winClock) winClock = env.winClock;
   if (!cfg) return;
-  clock.tz = cfg.clockTz || 'Europe/Moscow';
-  clock.hour12 = !!cfg.clockHour12;
+  clock.tz = cfg.clockTz || 'system';
+  const fmt = cfg.clockFormat || 'windows';
+  clock.hour12 = fmt === 'windows' ? !!winClock.hour12 : fmt === '12';
   clock.seconds = !!cfg.clockSeconds;
 }
 export function fmtTime(d = new Date(), seconds = clock.seconds) {
@@ -255,7 +263,7 @@ export async function createStore() {
   };
   window.purple.on('library', (l) => { store.library = l; store.emit('library'); });
   window.purple.on('running', (r) => { store.running = r; store.emit('running'); });
-  setClock(s.config);
+  setClock(s.config, s.env);
   applyTheme(s.config);
   setLanguage(s.config.language);
   window.purple.on('config', (c) => { store.config = c; setClock(c); applyTheme(c); setLanguage(c.language); store.emit('config'); });

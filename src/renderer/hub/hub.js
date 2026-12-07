@@ -3,7 +3,8 @@ import {
   fmtTime, fmtDate, mskNow, backgroundApps, tzLabel, ACCENTS, weatherInfo, deg, t, currentLocale, LANGUAGES,
 } from '../shared/ui.js';
 
-import { mountChess, chessConfigChanged } from './chess.js';
+import { mountChess, chessConfigChanged, openOnlineGame, onlineUpdate } from './chess.js';
+import { initCloud, renderProfile, renderModeration, renderMessages, cloudState } from './profile.js';
 import { mountPoker } from './poker.js';
 
 const P = window.purple;
@@ -16,6 +17,7 @@ const ui = { view: 'home', category: 'All', query: '' };
 
 // ------------------------------------------------------------ chrome
 const NAV = [
+  ['profile', 'Profile', 'user'],
   ['home', 'Home', 'home'],
   ['library', 'Library', 'grid'],
   ['games', 'Games', 'gamepad'],
@@ -28,16 +30,30 @@ const NAV = [
 function renderRail() {
   const apps = visibleApps();
   const counts = { library: apps.length, games: steamGames().length, running: store.running.windows.length };
+  const cs = cloudState();
+  const me = cs.user && cs.profile;
+  if (cs.isModerator && modCount != null) counts.moderation = modCount;
+  if (cs.user && msgCount) counts.messages = msgCount;
   const discord = discordApp();
   $('rail').innerHTML = `
     <div class="brand"><img src="../../../assets/icon.png" alt=""><b>Purple<span>OS</span></b></div>
-    ${NAV.map(([k, label, ic]) => `<button class="nav ${ui.view === k ? 'on' : ''}" data-nav="${k}">
-      ${k === 'discord' && discord && discord.icon ? `<img class="nav-ico" src="${esc(discord.icon)}" alt="">` : icon(ic)}
-      <span class="lbl">${label}</span>${counts[k] != null ? `<span class="count">${counts[k]}</span>` : ''}</button>`).join('')}
+    ${navItems().map(([k, label, ic]) => `<button class="nav ${ui.view === k ? 'on' : ''} ${k === 'moderation' ? 'mod-nav' : ''}" data-nav="${k}">
+      ${k === 'profile' && me && me.avatar ? `<img class="nav-ico round" src="${esc(me.avatar)}" alt="">` : icon(ic)}
+      <span class="lbl">${k === 'profile' && me ? esc(me.nickname) : label}</span>${counts[k] != null ? `<span class="count ${(k === 'moderation' || k === 'messages') && counts[k] ? 'hot' : ''}">${counts[k]}</span>` : ''}</button>`).join('')}
     <div class="grow"></div>
     <div class="sysbox"><div>CPU <b>${store.system?.cpu ?? 0}%</b> · RAM <b>${store.system?.mem ?? 0}%</b></div><div>Windows 10 · build ${esc(store.env.build)}</div></div>
     <button class="nav exit" id="exitBtn" title="Exit PurpleOS safely">${icon('power')}<span class="lbl">Exit PurpleOS</span></button>`;
   moveGlider();
+}
+
+// Moderation appears in the menu only for moderators and the owner
+let modCount = null;
+let msgCount = 0;
+function navItems() {
+  const items = [...NAV];
+  if (cloudState().user) items.splice(1, 0, ['messages', 'Messages', 'chat']);
+  if (cloudState().isModerator) items.splice(items.findIndex(([k]) => k === 'settings'), 0, ['moderation', 'Moderation', 'shield']);
+  return items;
 }
 
 function moveGlider() {
@@ -163,8 +179,12 @@ function card(a, { compact = false } = {}) {
 // ------------------------------------------------------------ views
 function renderView() {
   tickGreeting();
+  view.dataset.view = ui.view;
   ({
-    chess: () => mountChess(view, { P, store, icon, esc, toast, t }),
+    chess: () => mountChess(view, { P, store, icon, esc, toast, t, confirmDialog }),
+    profile: () => renderProfile(view),
+    moderation: () => renderModeration(view),
+    messages: () => renderMessages(view),
     poker: () => mountPoker(view, { P, store, icon, esc, toast, t }),
     home: () => { renderHome(); renderHeroWeather(); }, library: renderLibrary, games: renderGames, running: renderRunning, discord: renderDiscord, settings: renderSettings })[ui.view]();
 }
@@ -535,9 +555,9 @@ function renderSettings() {
       <div class="glass set-card">
         <h3>${icon('clock')}Clock</h3>
         <div class="set-row"><div class="txt">Time zone<span>Used by the taskbar clock, calendar and Hub. Now: ${esc(tzLabel())}</span></div>
-          <select class="sel" id="tzSel">${tzOptions(c.clockTz || 'Europe/Moscow')}</select></div>
+          <select class="sel" id="tzSel">${tzOptions(c.clockTz || 'system')}</select></div>
         <div class="set-row"><div class="txt">Time format</div>
-          <div class="seg"><button data-hour12="0" class="${c.clockHour12 ? '' : 'on'}">24-hour</button><button data-hour12="1" class="${c.clockHour12 ? 'on' : ''}">12-hour</button></div></div>
+          <div class="seg">${[['windows', 'As in Windows'], ['24', '24-hour'], ['12', '12-hour']].map(([v, l]) => `<button data-clockfmt="${v}" class="${(c.clockFormat || 'windows') === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
         <div class="set-row"><div class="txt">Show seconds on the taskbar</div>
           <label class="switch"><input type="checkbox" data-setting="clockSeconds" ${c.clockSeconds ? 'checked' : ''}><span></span></label></div>
         <div class="set-row"><div class="txt">Preview</div><b class="clock-prev">${esc(fmtTime())} · ${esc(fmtDate())}</b></div>
@@ -570,6 +590,8 @@ function renderSettings() {
           <label class="switch"><input type="checkbox" data-notify="discord" ${c.notifications.discord ? 'checked' : ''}><span></span></label></div>
         <div class="set-row"><div class="txt">Pinned apps started / closed</div>
           <label class="switch"><input type="checkbox" data-notify="appEvents" ${c.notifications.appEvents ? 'checked' : ''}><span></span></label></div>
+        <div class="set-row"><div class="txt">Message sound<span>A short sound when a friend or player sends you a private message.</span></div>
+          <label class="switch"><input type="checkbox" data-setting="msgSound" ${c.msgSound !== false ? 'checked' : ''}><span></span></label></div>
       </div>
       <div class="glass set-card">
         <h3>${icon('remove')}Removed from library</h3>
@@ -640,6 +662,8 @@ view.addEventListener('click', async (e) => {
   if (sw) return P.setSetting('accent', sw.dataset.accent);
   const h12 = t.closest('[data-hour12]');
   if (h12) return P.setSetting('clockHour12', h12.dataset.hour12 === '1');
+  const cf = t.closest('[data-clockfmt]');
+  if (cf) return P.setSetting('clockFormat', cf.dataset.clockfmt);
   const rf = t.closest('[data-rmfolder]');
   if (rf) return P.removeFolder(rf.dataset.rmfolder);
   const uh = t.closest('[data-unhide]');
@@ -893,14 +917,14 @@ store.subscribe((kind) => {
     if (ui.view === 'library' || ui.view === 'home') {
       patchRunningInPlace();
       if (ui.view === 'home') { const d = view.querySelector('[data-nav="discord"].stat-card'); if (d) d.innerHTML = discordStatCard(); }
-    } else if (!['settings', 'chess', 'poker'].includes(ui.view)) { // games keep their own state
+    } else if (!['settings', 'chess', 'poker', 'profile', 'moderation', 'messages'].includes(ui.view)) { // games/online keep their own state
       view.classList.add('no-anim');
       if (!layer.querySelector('.modal')) renderView();
     }
     return;
   }
   if (kind === 'weather') { renderHeroWeather(); return; }
-  if (kind === 'library') { renderRescan(); renderRail(); view.classList.add('no-anim'); renderView(); }
+  if (kind === 'library') { renderRescan(); renderRail(); if (!['chess', 'poker', 'profile', 'moderation', 'messages'].includes(ui.view)) { view.classList.add('no-anim'); renderView(); } }
   if (kind === 'config' && (ui.view === 'settings' || ui.view === 'discord')) { view.classList.add('no-anim'); renderView(); }
   if (kind === 'config' && ui.view === 'chess') chessConfigChanged();
   if (kind === 'system') renderRail();
@@ -909,6 +933,22 @@ store.subscribe((kind) => {
 const style = document.createElement('style');
 style.textContent = '.view.no-anim > * { animation: none !important; }';
 document.head.appendChild(style);
+
+// ---- PurpleOS online (profiles, moderation, chess with friends) ----
+await initCloud({
+  root: view, P, icon, esc, toast, t, confirmDialog, modal, closeLayer, go,
+  locale: () => currentLocale(), getConfig: () => store.config,
+  onUnread: (n) => { if (n !== msgCount) { msgCount = n; renderRail(); } },
+  onState: async (cs) => {
+    if (cs.isModerator) { try { const q = await P.cloud('modQueue'); modCount = q && q.items ? q.items.length : null; } catch { /* offline */ } }
+    renderRail();
+    if (ui.view === 'moderation' && !cs.isModerator) go('home');
+    if (ui.view === 'messages' && !cs.user) go('profile');
+  },
+  onChess: (ev) => { if (ev && ev.game) onlineUpdate(ev.game); },
+  openOnlineGame: (game, meId) => { openOnlineGame(game, meId); go('chess'); },
+});
+{ const cs = cloudState(); if (cs.isModerator) { try { const q = await P.cloud('modQueue'); modCount = q && q.items ? q.items.length : null; } catch { /* offline */ } } }
 
 renderRail();
 renderRescan();
