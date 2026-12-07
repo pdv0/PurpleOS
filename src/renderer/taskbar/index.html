@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>PurpleOS Taskbar</title>
+  <link rel="stylesheet" href="../shared/theme.css">
+  <link rel="stylesheet" href="taskbar.css">
+</head>
+<body>
+  <div class="bar" id="bar">
+    <div class="side left"></div>
+    <div class="center" id="center">
+      <button class="start" id="start" title="Start (Ctrl+Alt+P)">
+        <span class="start-orb"><img src="../../../assets/icon.png" alt="" width="26" height="26"></span>
+      </button>
+      <button class="search" id="search" title="Search apps">
+        <svg class="icon sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <span>Search apps</span>
+      </button>
+      <div class="apps" id="apps"></div>
+    </div>
+    <div class="side right">
+      <button class="bg-arrow" id="bgArrow" title="Apps running in the background"></button>
+      <div class="tray" id="tray"></div>
+      <button class="weather" id="weather" title="Weather"></button>
+      <button class="clock" id="clock" title="Calendar"><span class="time" id="time"></span><span class="date" id="date"></span></button>
+      <button class="bell" id="bell" title="Notifications"></button>
+      <button class="hub-sliver" id="hub" title="Open PurpleOS"></button>
+    </div>
+  </div>
+  <script type="module" src="taskbar.js"></script>
+</body>
+</html>

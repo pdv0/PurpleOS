@@ -1,0 +1,201 @@
+/* THEME-VARS */
+:root {
+  --t-04020a: 4 2 10;
+  --t-06030d: 6 3 13;
+  --t-080312: 8 3 18;
+  --t-080412: 8 4 18;
+  --t-0a0416: 10 4 22;
+  --t-0b0418: 11 4 24;
+  --t-0b0619: 11 6 25;
+  --t-0c051c: 12 5 28;
+  --t-0c0619: 12 6 25;
+  --t-100822: 16 8 34;
+  --t-12062a: 18 6 42;
+  --t-140a28: 20 10 40;
+  --t-160b2c: 22 11 44;
+  --t-180c2e: 24 12 46;
+  --t-180c30: 24 12 48;
+  --t-1a0834: 26 8 52;
+  --t-1a0c32: 26 12 50;
+  --t-1c0e36: 28 14 54;
+  --t-1d0d3a: 29 13 58;
+  --t-1e0f3a: 30 15 58;
+  --t-1f0b3d: 31 11 61;
+  --t-220e44: 34 14 68;
+  --t-28144c: 40 20 76;
+  --t-2a0f57: 42 15 87;
+  --t-30165a: 48 22 90;
+  --t-3b0a4f: 59 10 79;
+  --t-3b1670: 59 22 112;
+  --t-3c1a6e: 60 26 110;
+  --t-4c1d95: 76 29 149;
+  --t-5865f2: 88 101 242;
+  --t-6c5f92: 108 95 146;
+  --t-6d28d9: 109 40 217;
+  --t-7c3aed: 124 58 237;
+  --t-8b5cf6: 139 92 246;
+  --t-9d8fc4: 157 143 196;
+  --t-a0aaff: 160 170 255;
+  --t-a21caf: 162 28 175;
+  --t-a855f7: 168 85 247;
+  --t-c026d3: 192 38 211;
+  --t-c084fc: 192 132 252;
+  --t-c8aaff: 200 170 255;
+  --t-cfc3ee: 207 195 238;
+  --t-d946ef: 217 70 239;
+  --t-e879f9: 232 121 249;
+  --t-e9d5ff: 233 213 255;
+  --t-f0abfc: 240 171 252;
+  --t-f3eeff: 243 238 255;
+}
+/* /THEME-VARS */
+/* PurpleOS design system — dark purple, glass, neon */
+:root {
+  --bg-0: rgb(var(--t-06030d));
+  --bg-1: rgb(var(--t-0c0619));
+  --bg-2: rgb(var(--t-140a28));
+  --glass: rgb(var(--t-1c0e36) / 0.52);
+  --glass-2: rgb(var(--t-28144c) / 0.55);
+  --glass-strong: rgb(var(--t-140a28) / 0.82);
+  --glass-hover: rgb(var(--t-7c3aed) / 0.16);
+  --stroke: rgb(var(--t-c8aaff) / 0.12);
+  --stroke-2: rgb(var(--t-c8aaff) / 0.22);
+  --stroke-neon: rgb(var(--t-c084fc) / 0.55);
+  --text: rgb(var(--t-f3eeff));
+  --text-2: rgb(var(--t-cfc3ee));
+  --muted: rgb(var(--t-9d8fc4));
+  --dim: rgb(var(--t-6c5f92));
+  --accent: rgb(var(--t-a855f7));
+  --accent-2: rgb(var(--t-d946ef));
+  --accent-3: rgb(var(--t-7c3aed));
+  --neon: rgb(var(--t-c084fc));
+  --glow: 0 0 18px rgb(var(--t-a855f7) / 0.55), 0 0 42px rgb(var(--t-d946ef) / 0.22);
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --err: #fb7185;
+  --r-xl: 24px;
+  --r-lg: 18px;
+  --r-md: 13px;
+  --r-sm: 9px;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI Semibold", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: var(--font);
+  font-size: 14px;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  overflow: hidden;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+input { font: inherit; color: inherit; }
+img { -webkit-user-drag: none; }
+:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
+
+.icon { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.icon.sm { width: 15px; height: 15px; }
+.icon.lg { width: 22px; height: 22px; }
+.icon.fill { fill: currentColor; }
+
+.glass {
+  /* No backdrop-filter: the backgrounds are static, so a tinted translucent fill looks the
+     same as live blur and costs nothing per frame (big win on 3440x1440 screens). */
+  background: linear-gradient(160deg, rgb(var(--t-28144c) / 0.62), rgb(var(--t-180c30) / 0.62));
+  border: 1px solid var(--stroke);
+  border-radius: var(--r-lg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+
+.app-icon { display: block; object-fit: contain; image-rendering: -webkit-optimize-contrast; }
+.app-icon.letter {
+  display: grid; place-items: center; border-radius: 28%;
+  background: linear-gradient(135deg, var(--accent-3), var(--accent-2));
+  color: white; font-weight: 700; font-family: var(--font-display);
+}
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 36px; padding: 0 16px; border-radius: 11px;
+  background: var(--glass-2); border: 1px solid var(--stroke-2); color: var(--text);
+  transition: background .2s var(--ease), border-color .2s var(--ease), transform .15s var(--ease), box-shadow .2s var(--ease);
+  white-space: nowrap;
+}
+.btn:hover { background: rgb(var(--t-7c3aed) / 0.25); border-color: var(--stroke-neon); }
+.btn:active { transform: scale(.97); }
+.btn.primary {
+  background: linear-gradient(135deg, rgb(var(--t-8b5cf6)), rgb(var(--t-c026d3)));
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 6px 20px rgb(var(--t-a855f7) / 0.35);
+}
+.btn.primary:hover { box-shadow: var(--glow); }
+.btn.danger:hover { background: rgba(251, 113, 133, 0.18); border-color: rgba(251, 113, 133, 0.5); }
+.btn.ghost { background: transparent; border-color: transparent; }
+.btn.ghost:hover { background: var(--glass-hover); border-color: var(--stroke); }
+.btn.icon-only { width: 36px; padding: 0; }
+.btn[disabled] { opacity: .45; pointer-events: none; }
+
+.pill {
+  display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px;
+  border-radius: 99px; font-size: 12px; font-weight: 600; letter-spacing: .01em;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid var(--stroke); color: var(--text-2);
+}
+.pill.ok { color: var(--ok); background: rgba(52, 211, 153, 0.1); border-color: rgba(52, 211, 153, 0.3); }
+.pill.off { color: var(--muted); }
+.pill.err { color: var(--err); background: rgba(251, 113, 133, 0.1); border-color: rgba(251, 113, 133, 0.3); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+.dot.pulse { box-shadow: 0 0 0 0 currentColor; animation: pulse 2s infinite; }
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, .55); }
+  70% { box-shadow: 0 0 0 8px rgba(52, 211, 153, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+}
+
+.switch { position: relative; width: 42px; height: 24px; flex: none; }
+.switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+.switch span {
+  position: absolute; inset: 0; border-radius: 99px; background: rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--stroke-2); transition: .25s var(--ease); cursor: pointer;
+}
+.switch span::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--text-2); transition: .25s var(--spring);
+}
+.switch input:checked + span { background: linear-gradient(135deg, rgb(var(--t-8b5cf6)), rgb(var(--t-c026d3))); border-color: transparent; box-shadow: 0 0 14px rgb(var(--t-a855f7) / .5); }
+.switch input:checked + span::after { transform: translateX(18px); background: white; }
+
+.scroll { overflow: auto; }
+.scroll::-webkit-scrollbar { width: 10px; height: 10px; }
+.scroll::-webkit-scrollbar-thumb { background: rgb(var(--t-c084fc) / 0.22); border-radius: 99px; border: 3px solid transparent; background-clip: padding-box; }
+.scroll::-webkit-scrollbar-thumb:hover { background-color: rgb(var(--t-c084fc) / 0.4); }
+.scroll::-webkit-scrollbar-track { background: transparent; }
+
+.menu {
+  min-width: 220px; padding: 6px; border-radius: 14px;
+  background: rgb(var(--t-160b2c) / 0.94); border: 1px solid var(--stroke-2);
+  backdrop-filter: blur(24px); box-shadow: 0 18px 50px rgba(0, 0, 0, .5), 0 0 0 1px rgba(0, 0, 0, .2);
+}
+.menu-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; padding: 0 10px;
+  border-radius: 9px; text-align: left; color: var(--text-2); font-size: 13px;
+  transition: background .15s, color .15s;
+}
+.menu-item:hover { background: rgb(var(--t-a855f7) / 0.2); color: var(--text); }
+.menu-item.danger:hover { background: rgba(251, 113, 133, 0.16); color: var(--err); }
+.menu-item .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-item .hint { color: var(--dim); font-size: 11px; }
+.menu-sep { height: 1px; margin: 4px 6px; background: var(--stroke); }
+
+@keyframes rise { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+/* The PurpleOS logo is tinted with the chosen colour (Settings -> Colour) */
+img[src$="assets/icon.png"] { filter: hue-rotate(var(--logo-hue, 0deg)); }

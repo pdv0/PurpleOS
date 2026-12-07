@@ -1,0 +1,50 @@
+html, body { background: transparent; }
+
+/* ---------- mini player */
+.media-body { overflow: hidden; }
+.player {
+  position: fixed; inset: 0; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 20px; overflow: hidden;
+  background: linear-gradient(145deg, rgb(var(--t-2a0f57) / .97), rgb(var(--t-0b0619) / .97)); border: 1px solid rgb(var(--t-c084fc) / .35);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07);
+}
+.player:empty { display: none; }
+.player.pop { animation: pop .42s cubic-bezier(.2, .9, .25, 1.18); }
+@keyframes pop { from { opacity: .2; transform: scale(.6); } to { opacity: 1; transform: none; } }
+.art { width: 92px; height: 92px; flex: none; border-radius: 14px; overflow: hidden; box-shadow: 0 6px 20px rgba(0,0,0,.5); background: rgb(var(--t-7c3aed) / .3); }
+.art img, .mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.art-ph { width: 100%; height: 100%; display: grid; place-items: center; color: rgb(var(--t-e9d5ff)); }
+.meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.src { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.t { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.a { font-size: 12.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctl { display: flex; align-items: center; gap: 4px; margin-top: 4px; }
+.ctl button { width: 32px; height: 30px; border-radius: 10px; display: grid; place-items: center; color: var(--text); transition: background .15s, transform .15s; }
+.ctl button:hover:not(:disabled) { background: rgb(var(--t-a855f7) / .22); }
+.ctl button:disabled { opacity: .35; cursor: default; }
+.ctl button.pp { width: 38px; background: linear-gradient(135deg, rgb(var(--t-8b5cf6)), rgb(var(--t-c026d3))); box-shadow: 0 4px 14px rgb(var(--t-a855f7) / .45); }
+.ctl button.hit { transform: scale(.85); }
+.ctl .icon { fill: currentColor; }
+.ctl .time { margin-left: auto; font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.collapse { position: absolute; top: 6px; right: 6px; width: 24px; height: 22px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); }
+.collapse:hover { background: rgba(255,255,255,.08); color: var(--text); }
+.prog { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.06); }
+.prog i { display: block; height: 100%; background: linear-gradient(90deg, rgb(var(--t-a855f7)), rgb(var(--t-e879f9))); box-shadow: 0 0 8px rgb(var(--t-d946ef) / .8); transition: width .7s linear; }
+/* collapsed: a small square with the cover */
+.collapsed .player { padding: 0; border-radius: 16px; }
+.mini { position: relative; width: 100%; height: 100%; display: block; border-radius: 15px; overflow: hidden; }
+.mini .art-ph { background: rgb(var(--t-7c3aed) / .35); }
+.mini-state { position: absolute; right: 4px; bottom: 4px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: rgba(0,0,0,.6); color: #fff; }
+.mini-state .icon { fill: currentColor; width: 11px; height: 11px; }
+.mini:hover { filter: brightness(1.12); }
+
+/* ---------- FPS */
+.fps-body { overflow: hidden; }
+.fps {
+  position: fixed; inset: 0; display: flex; align-items: baseline; gap: 6px; padding: 8px 12px; border-radius: 14px; overflow: hidden;
+  background: rgb(var(--t-080412) / .72); border: 1px solid rgb(var(--t-c084fc) / .3); font-variant-numeric: tabular-nums;
+}
+.fps b { font-size: 22px; font-weight: 700; line-height: 1; }
+.fps b.good { color: #34d399; } .fps b.mid { color: #fbbf24; } .fps b.bad { color: #fb7185; }
+.fps span { font-size: 11px; font-weight: 700; color: var(--text-2); letter-spacing: .08em; }
+.fps em { margin-left: auto; font-style: normal; font-size: 11px; color: var(--muted); }
+.fps .spark { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, rgb(var(--t-a855f7)), rgb(var(--t-e879f9))); transform-origin: left; transition: transform .4s; }

@@ -1,0 +1,147 @@
+html, body { background: transparent; }
+.bar {
+  position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; padding: 0 6px 0 8px;
+  background: linear-gradient(180deg, rgb(var(--t-220e44) / 0.70), rgb(var(--t-0c051c) / 0.86));
+  border-top: 1px solid rgb(var(--t-c084fc) / 0.28);
+}
+.bar::before {
+  content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(var(--t-d946ef) / .9), rgb(var(--t-a855f7) / .9), transparent);
+  opacity: .8;
+}
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+/* Covering the Windows taskbar: opaque, so its icons never show through the glass */
+body.cover .bar { background: linear-gradient(180deg, rgb(var(--t-1f0b3d)) 0%, rgb(var(--t-12062a)) 55%, rgb(var(--t-0b0418)) 100%); }
+body.cover .bar.drop-target { background: linear-gradient(180deg, rgb(var(--t-3b1670)), rgb(var(--t-1a0834))); }
+.bar.drop-target { background: linear-gradient(180deg, rgb(var(--t-4c1d95) / 0.75), rgb(var(--t-1a0834) / 0.9)); }
+
+.start { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; transition: background .2s var(--ease); flex: none; }
+.start:hover { background: rgb(var(--t-a855f7) / 0.16); }
+.start-orb { position: relative; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; }
+.start-orb::before {
+  content: ""; position: absolute; inset: -2px; border-radius: 12px; padding: 2px;
+  background: conic-gradient(from 0deg, rgb(var(--t-a855f7)), rgb(var(--t-d946ef)), rgb(var(--t-7c3aed)), rgb(var(--t-a855f7)));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; opacity: .0; transition: opacity .3s;
+}
+/* spin only while visible: an always-running animation keeps the taskbar repainting */
+.start:hover .start-orb::before, .start.open .start-orb::before { opacity: 1; animation: spin 4s linear infinite; }
+.start-orb img { border-radius: 8px; filter: hue-rotate(var(--logo-hue, 0deg)) drop-shadow(0 0 8px rgb(var(--t-c084fc) / .7)); transition: transform .3s var(--spring); }
+.start:active .start-orb img { transform: scale(.88); }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.search {
+  display: flex; align-items: center; gap: 8px; height: 36px; width: 190px; padding: 0 12px; flex: none;
+  border-radius: 11px; color: var(--muted); font-size: 13px;
+  background: rgba(255, 255, 255, 0.05); border: 1px solid var(--stroke); transition: .2s var(--ease);
+}
+.search:hover { color: var(--text-2); border-color: var(--stroke-neon); background: rgb(var(--t-a855f7) / 0.1); }
+@media (max-width: 1100px) { .search span { display: none; } .search { width: 40px; justify-content: center; } }
+
+.side { display: flex; align-items: center; gap: 6px; min-width: 0; height: 100%; }
+.side.right { justify-content: flex-end; }
+.center { display: flex; align-items: center; gap: 6px; min-width: 0; height: 100%; justify-self: center; max-width: calc(100vw - 2 * var(--right-w, 420px)); }
+/* Left-aligned mode (right-click the taskbar → Align icons to the left) */
+body.left-align .bar { grid-template-columns: 0 minmax(0, 1fr) auto; }
+body.left-align .side.left { display: none; }
+body.left-align .center { justify-self: stretch; max-width: none; }
+body.left-align .apps { flex: 1; }
+/* Centered (dock style): compact search button like Windows 11 */
+body:not(.left-align) .search { width: 40px; padding: 0; justify-content: center; }
+body:not(.left-align) .search span { display: none; }
+
+.bg-arrow { width: 32px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: var(--text-2); flex: none; position: relative; transition: background .18s; }
+.bg-arrow:hover, .bg-arrow.open { background: rgb(var(--t-a855f7) / 0.16); color: var(--text); }
+.bg-arrow .icon { transition: transform .3s var(--spring); }
+.bg-arrow.open .icon { transform: rotate(180deg); }
+.bg-arrow .n { position: absolute; top: 1px; right: -1px; min-width: 12px; height: 12px; padding: 0 3px; border-radius: 99px; font-size: 8.5px; line-height: 1; font-weight: 700; display: grid; place-items: center; background: rgb(var(--t-a855f7) / .85); color: #fff; }
+
+.apps { flex: 0 1 auto; display: flex; align-items: center; gap: 3px; min-width: 0; overflow: hidden; height: 100%; padding-left: 6px; }
+.sep { width: 1px; height: 26px; background: var(--stroke-2); margin: 0 5px; flex: none; }
+.tb-app {
+  position: relative; width: 46px; height: 46px; flex: none; border-radius: 12px;
+  display: grid; place-items: center; transition: background .18s var(--ease), transform .18s var(--ease);
+  animation: pop .35s var(--spring);
+}
+@keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.tb-app:hover { background: rgb(var(--t-a855f7) / 0.16); }
+.tb-app:active img, .tb-app:active .app-icon { transform: scale(.86); }
+.tb-app .app-icon { transition: transform .2s var(--spring); filter: drop-shadow(0 2px 6px rgba(0,0,0,.4)); }
+.tb-app.running { background: rgba(255, 255, 255, 0.045); }
+.tb-app.active { background: rgb(var(--t-a855f7) / 0.22); box-shadow: inset 0 0 0 1px rgb(var(--t-c084fc) / 0.35); }
+.tb-app .ind {
+  position: absolute; bottom: 3px; left: 50%; height: 3px; width: 0; border-radius: 3px; transform: translateX(-50%);
+  background: linear-gradient(90deg, rgb(var(--t-a855f7)), rgb(var(--t-e879f9))); box-shadow: 0 0 8px rgb(var(--t-d946ef) / .9); transition: width .25s var(--ease);
+}
+.tb-app.running .ind { width: 8px; }
+.tb-app.active .ind { width: 20px; }
+.tb-app.multi .ind::after { content: ""; position: absolute; right: -6px; top: 0; width: 3px; height: 3px; border-radius: 50%; background: rgb(var(--t-e879f9)); }
+.tb-app.launching .app-icon { animation: bounce .9s var(--ease) 2; }
+@keyframes bounce { 0%, 100% { transform: none; } 40% { transform: translateY(-6px); } }
+.tb-app.dragging { opacity: .35; }
+.drop-caret { width: 3px; height: 30px; border-radius: 3px; background: rgb(var(--t-e879f9)); box-shadow: 0 0 10px rgb(var(--t-d946ef)); flex: none; }
+
+.tray { display: flex; align-items: center; gap: 2px; height: 42px; padding: 0 4px; border-radius: 12px; flex: none; }
+.tray-btn { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 8px; border-radius: 10px; color: var(--text-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.tray-btn:hover { background: rgb(var(--t-a855f7) / 0.14); color: var(--text); }
+.meter { width: 26px; height: 4px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; }
+.meter i { display: block; height: 100%; background: linear-gradient(90deg, rgb(var(--t-a855f7)), rgb(var(--t-e879f9))); transition: width .6s var(--ease); }
+.tray .offline { color: var(--err); }
+
+.weather { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 9px; border-radius: 10px; color: var(--text); font-size: 13px; font-weight: 600; flex: none; font-variant-numeric: tabular-nums; transition: background .18s; }
+.weather:hover { background: rgb(var(--t-a855f7) / .14); }
+.weather .wi { display: grid; place-items: center; }
+.weather .wi.clear .icon, .weather .wi.partly .icon { color: #fcd34d; }
+.weather .wi.night .icon { color: #c7d2fe; }
+.weather .wi.rain .icon, .weather .wi.storm .icon { color: #7dd3fc; }
+.weather .wi.snow .icon { color: #e0f2fe; }
+.weather .wi.cloudy .icon { color: #cbd5e1; }
+.clock { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; height: 46px; padding: 0 10px; border-radius: 12px; line-height: 1.15; flex: none; }
+.clock:hover { background: rgb(var(--t-a855f7) / 0.14); }
+.clock .time { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.clock .date { font-size: 11px; color: var(--muted); }
+
+.bell { position: relative; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; color: var(--text-2); flex: none; }
+.bell:hover { background: rgb(var(--t-a855f7) / 0.14); color: var(--text); }
+.bell .badge {
+  position: absolute; top: 5px; right: 4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 99px;
+  background: linear-gradient(135deg, rgb(var(--t-a855f7)), rgb(var(--t-d946ef))); color: white; font-size: 10px; font-weight: 700;
+  display: grid; place-items: center; box-shadow: 0 0 10px rgb(var(--t-d946ef) / .8);
+}
+/* Compact layout when covering a standard 40 px Windows taskbar */
+@media (max-height: 50px) {
+  .bar { gap: 4px; }
+  .start { width: 38px; height: 36px; border-radius: 11px; }
+  .start-orb { width: 28px; height: 28px; border-radius: 9px; }
+  .start-orb img { width: 22px; height: 22px; border-radius: 6px; }
+  .search { height: 30px; border-radius: 9px; }
+  .sep { height: 20px; }
+  .tb-app { width: 40px; height: 36px; border-radius: 10px; }
+  .tb-app .app-icon { width: 24px !important; height: 24px !important; }
+  .tb-app .ind { bottom: 1px; }
+  .tray { height: 34px; }
+  .tray-btn { height: 30px; }
+  .clock { height: 36px; padding: 0 8px; line-height: 1.1; }
+  .clock .time { font-size: 13px; }
+  .clock .date { font-size: 10.5px; }
+  .bell { width: 36px; height: 36px; }
+  .bell .badge { top: 2px; right: 2px; }
+  .bg-arrow { height: 32px; width: 26px; }
+  .weather { height: 32px; padding: 0 7px; font-size: 12.5px; }
+  .drop-caret { height: 24px; }
+}
+@media (max-height: 34px) {
+  .clock .date { display: none; }
+  .start, .tb-app, .bell, .clock { height: 28px; }
+  .tb-app .app-icon { width: 20px !important; height: 20px !important; }
+}
+.hub-sliver { width: 8px; height: 100%; margin-left: 2px; border-left: 1px solid var(--stroke); flex: none; }
+.hub-sliver:hover { background: linear-gradient(180deg, rgb(var(--t-a855f7) / .5), rgb(var(--t-d946ef) / .3)); }
+/* Win key held: progress ring around Start (3 s -> Windows Start menu) */
+.start { position: relative; }
+.start::after { content: ""; position: absolute; inset: 2px; border-radius: 12px; pointer-events: none; opacity: 0;
+  background: conic-gradient(rgb(var(--t-e879f9)) var(--p, 0%), transparent 0);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; padding: 2px; }
+@property --p { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+.start.holding::after { opacity: 1; animation: holdfill 3s linear forwards; }
+@keyframes holdfill { from { --p: 0%; } to { --p: 100%; } }

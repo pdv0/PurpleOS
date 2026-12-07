@@ -1,0 +1,18 @@
+# dependencies and build output (rebuild with `npm install` / `npm run dist`)
+node_modules/
+dist/
+
+# run logs and local test output
+run.log
+run.err.log
+*.log
+scripts/*-check.txt
+
+# Stockfish (GPL-3.0, ~98 MB): download it from https://stockfishchess.org and put
+# stockfish.exe into engines/stockfish/ (see engines/README.md). Keeps the repo small.
+engines/stockfish/stockfish.exe
+
+# OS / editor
+Thumbs.db
+.DS_Store
+.vscode/
