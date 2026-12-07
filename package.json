@@ -1,7 +1,7 @@
 {
   "name": "purpleos",
   "productName": "PurpleOS",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "PurpleOS - futuristic desktop environment for Windows 10",
   "main": "src/main/main.js",
   "private": true,
