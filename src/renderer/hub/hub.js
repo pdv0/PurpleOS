@@ -143,6 +143,36 @@ setInterval(tickGreeting, 10000);
 // The big Home clock follows the seconds setting
 setInterval(() => { const t = document.getElementById('bigTime'); if (t) t.textContent = fmtTime(); }, 1000);
 
+// ---- Floating circles on Home. Moved from code 12 times a second (they drift a few pixels a second, so it looks smooth): as a CSS animation they were
+// redrawn at the monitor's full refresh rate (e.g. 200 Hz), which cost about a CPU core.
+// They stop, like the other endless animations, while the PurpleOS window isn't active.
+const BUBBLES = [[17, 0], [13, -4], [21, -8], [11, -2], [15, -6], [9, -1], [19, -10], [12, -5], [10, -3]]; // [seconds, delay]
+const BUB_KEYS = [[0, 0, 1], [26, -18, 1.08], [-18, 14, 0.94]];
+let bubTimer = null;
+function bubbleFrame() {
+  const els = view.querySelectorAll('.bubbles i');
+  if (!els.length) { clearInterval(bubTimer); bubTimer = null; return; }
+  const now = performance.now() / 1000;
+  els.forEach((el, i) => {
+    const [dur, delay] = BUBBLES[i % BUBBLES.length];
+    let x = ((now - delay) / dur) % 2;
+    if (x < 0) x += 2;
+    const p = 0.5 - 0.5 * Math.cos(Math.PI * (x <= 1 ? x : 2 - x)); // ease-in-out, back and forth
+    const [a, b, k] = p < 0.5 ? [BUB_KEYS[0], BUB_KEYS[1], p * 2] : [BUB_KEYS[1], BUB_KEYS[2], p * 2 - 1];
+    el.style.transform = `translate(${(a[0] + (b[0] - a[0]) * k).toFixed(1)}px, ${(a[1] + (b[1] - a[1]) * k).toFixed(1)}px) scale(${(a[2] + (b[2] - a[2]) * k).toFixed(3)})`;
+  });
+}
+function syncAnimations() {
+  const active = !document.hidden && document.hasFocus();
+  document.documentElement.classList.toggle('idle', !active);
+  const want = active && !!view.querySelector('.bubbles');
+  if (want && !bubTimer) { bubbleFrame(); bubTimer = setInterval(bubbleFrame, 83); }
+  if (!want && bubTimer) { clearInterval(bubTimer); bubTimer = null; }
+}
+window.addEventListener('focus', syncAnimations);
+window.addEventListener('blur', syncAnimations);
+document.addEventListener('visibilitychange', syncAnimations);
+
 // ------------------------------------------------------------ data helpers
 const visibleApps = () => store.library.apps.filter((a) => !a.hidden);
 const discordApp = () => store.library.apps.find((a) => a.known === 'discord');
@@ -178,6 +208,7 @@ function card(a, { compact = false } = {}) {
 
 // ------------------------------------------------------------ views
 function renderView() {
+  queueMicrotask(syncAnimations);
   tickGreeting();
   view.dataset.view = ui.view;
   ({

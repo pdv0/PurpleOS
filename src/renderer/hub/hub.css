@@ -256,7 +256,7 @@ mark { background: rgb(var(--t-e879f9) / .35); color: white; border-radius: 3px;
 .bubbles { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 .bubbles i { position: absolute; border-radius: 50%; opacity: .55; will-change: transform;
   background: radial-gradient(circle at 35% 30%, rgb(var(--t-e879f9) / .55), rgb(var(--t-7c3aed) / .18) 60%, transparent 72%);
-  animation: floaty var(--d, 16s) ease-in-out infinite alternate; }
+  /* moved by hub.js 30 times a second; a CSS animation would redraw at the monitor's full refresh rate */ }
 .bubbles i:nth-child(1) { width: 140px; height: 140px; left: 6%; top: 18%; --d: 17s; }
 .bubbles i:nth-child(2) { width: 70px; height: 70px; left: 34%; top: 60%; --d: 13s; animation-delay: -4s; }
 .bubbles i:nth-child(3) { width: 200px; height: 200px; left: 52%; top: -30%; --d: 21s; animation-delay: -8s; opacity: .35; }
