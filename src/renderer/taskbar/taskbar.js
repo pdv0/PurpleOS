@@ -64,7 +64,28 @@ function renderApps() {
   appsEl._items = [...pinnedItems, ...runningItems];
   if (next === appsEl._html) { reportSlots(); return; }
   appsEl._html = next;
-  appsEl.innerHTML = next;
+  // Keep the buttons that are already there (only their state changes when you switch windows);
+  // only a new icon gets the pop-in animation. Rebuilding all of them replayed the animation on
+  // every window switch, which made the whole taskbar redraw for a moment.
+  const tpl = document.createElement('template');
+  tpl.innerHTML = next;
+  const old = new Map([...appsEl.querySelectorAll('.tb-app')].map((b) => [b.dataset.key, b]));
+  const first = !appsEl.childElementCount;
+  const nodes = [...tpl.content.children].map((n) => {
+    if (!n.classList.contains('tb-app')) return n;
+    const o = old.get(n.dataset.key);
+    if (o && o.innerHTML === n.innerHTML) {
+      o.className = n.className;
+      o.title = n.title;
+      o.dataset.i = n.dataset.i;
+      if (n.hasAttribute('draggable')) o.setAttribute('draggable', 'true'); else o.removeAttribute('draggable');
+      old.delete(n.dataset.key);
+      return o;
+    }
+    if (!first) n.classList.add('new');
+    return n;
+  });
+  appsEl.replaceChildren(...nodes);
   reportSlots();
 }
 

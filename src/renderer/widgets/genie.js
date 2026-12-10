@@ -125,8 +125,12 @@ window.purple.on('genie', async ({ kind, from, to, icon, title, ms, image }) => 
   cancelAnimationFrame(anim);
   const img = (image && await loadImg(image)) || await ghost(from.width, from.height, icon, title);
   const start = performance.now();
+  let last = -1e9;
   const frame = (now) => {
     const p = clamp((now - start) / ms);
+    // at most ~60 frames a second: on 144-240 Hz monitors every extra frame is a full-screen redraw
+    if (p < 1 && now - last < 15.5) { anim = requestAnimationFrame(frame); return; }
+    last = now;
     draw(img, from, to, kind === 'restore' ? 1 - p : p);
     frames++;
     if (p < 1) anim = requestAnimationFrame(frame);

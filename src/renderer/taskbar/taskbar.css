@@ -61,8 +61,8 @@ body:not(.left-align) .search span { display: none; }
 .tb-app {
   position: relative; width: 46px; height: 46px; flex: none; border-radius: 12px;
   display: grid; place-items: center; transition: background .18s var(--ease), transform .18s var(--ease);
-  animation: pop .35s var(--spring);
 }
+.tb-app.new { animation: pop .35s var(--spring); } /* only icons that just appeared */
 @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
 .tb-app:hover { background: rgb(var(--t-a855f7) / 0.16); }
 .tb-app:active img, .tb-app:active .app-icon { transform: scale(.86); }
